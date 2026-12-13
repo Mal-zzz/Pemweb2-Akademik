@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Illuminate\Auth\AuthenticationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,12 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->redirectGuestsTo(fn(Request $request) => $request->is('api/*') ? null : route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+
         // Route /api/* selalu dijawab JSON, walaupun klien lupa header Accept
-        $exceptions->shouldRenderJsonWhen(fn (Request $request) =>
-            $request->is('api/*') || $request->expectsJson());
+        $exceptions->shouldRenderJsonWhen(fn(Request $request) =>
+        $request->is('api/*') || $request->expectsJson());
 
         // Data tidak ditemukan: satu format pesan yang rapi
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
@@ -29,10 +31,18 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // Batas laju terlampaui: satu format pesan yang rapi
+        // Belum login atau token tidak berlaku: satu format pesan yang rapi
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Belum login atau token tidak berlaku.'], 401);
+            }
+        });
+
         $exceptions->render(function (TooManyRequestsHttpException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.'], 429, $e->getHeaders());
             }
         });
-    })->create();
+    })
+
+    ->create();

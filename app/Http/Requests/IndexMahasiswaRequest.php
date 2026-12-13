@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IndexMahasiswaRequest extends FormRequest
@@ -10,7 +11,6 @@ class IndexMahasiswaRequest extends FormRequest
     {
         return true;
     }
-
     public function rules(): array
     {
         return [
@@ -18,12 +18,15 @@ class IndexMahasiswaRequest extends FormRequest
             'prodi' => ['nullable', 'exists:prodi,kode'],
             'angkatan' => ['nullable', 'integer', 'between:2015,' . date('Y')],
             // daftar putih: hanya kolom ini yang boleh dipakai mengurutkan
-            'sort' => ['nullable', 'regex:/^-?(nim|nama|angkatan)(,-?(nim|nama|angkatan))*$/'],
+            'sort' => ['nullable', 'regex:/^-?(nim|nama|angkatan)(,-
+?(nim|nama|angkatan))*$/'],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
-            'include' => ['nullable', 'regex:/^(dosenWali|mataKuliah)(,(dosenWali|mataKuliah))*$/'],
+            'include' => [
+                'nullable',
+                'regex:/^(dosenWali|mataKuliah)(,(dosenWali|mataKuliah))*$/'
+            ],
         ];
     }
-
     public function messages(): array
     {
         return [
@@ -35,7 +38,6 @@ class IndexMahasiswaRequest extends FormRequest
             'max' => ':attribute maksimal :max karakter.',
         ];
     }
-
     // Nama kolom di pesan apa adanya (tanpa mengganti garis bawah dengan spasi)
     public function attributes(): array
     {
